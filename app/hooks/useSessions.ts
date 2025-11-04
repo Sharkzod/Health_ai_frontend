@@ -9,7 +9,7 @@ interface UseSessionsReturn {
   loadSessions: () => Promise<void>;
   deleteSession: (sessionId: string) => Promise<void>;
   updateSessionTitle: (sessionId: string, title: string) => Promise<void>;
-  refreshSessions: () => Promise<void>; // NEW: Manual refresh
+  refreshSessions: () => Promise<void>;
 }
 
 export const useSessions = (): UseSessionsReturn => {
@@ -26,14 +26,15 @@ export const useSessions = (): UseSessionsReturn => {
       
       if (response.status === 'success') {
         const formattedSessions: ChatSession[] = response.sessions.map((session: any) => ({
-          _id: session._id,
+          id: session._id || session.id, // Use either _id or id
+          _id: session._id || session.id, // Include both for compatibility
           title: session.title,
-          messages: session.messages.map((msg: any, index: number) => ({
-            id: `${session._id}-${index}`,
+          messages: session.messages?.map((msg: any, index: number) => ({
+            id: `${session._id || session.id}-${index}`,
             role: msg.role,
             content: msg.content,
             timestamp: new Date(msg.timestamp),
-          })),
+          })) || [],
           isActive: session.isActive,
           createdAt: session.createdAt,
           updatedAt: session.updatedAt,
@@ -49,7 +50,6 @@ export const useSessions = (): UseSessionsReturn => {
     }
   }, []);
 
-  // NEW: Manual refresh function
   const refreshSessions = useCallback(async () => {
     await loadSessions();
   }, [loadSessions]);
@@ -57,7 +57,7 @@ export const useSessions = (): UseSessionsReturn => {
   const deleteSession = useCallback(async (sessionId: string) => {
     try {
       await authApiClient.sessions.delete(sessionId);
-      setSessions(prev => prev.filter(session => session._id !== sessionId));
+      setSessions(prev => prev.filter(session => session.id !== sessionId)); // Use id instead of _id
     } catch (err: any) {
       setError(err.message || 'Failed to delete session');
       throw err;
@@ -71,7 +71,7 @@ export const useSessions = (): UseSessionsReturn => {
       if (response.status === 'success') {
         setSessions(prev => 
           prev.map(session => 
-            session._id === sessionId 
+            session.id === sessionId // Use id instead of _id
               ? { ...session, title: response.data.session.title }
               : session
           )
@@ -94,6 +94,6 @@ export const useSessions = (): UseSessionsReturn => {
     loadSessions,
     deleteSession,
     updateSessionTitle,
-    refreshSessions, // Export the refresh function
+    refreshSessions,
   };
 };
