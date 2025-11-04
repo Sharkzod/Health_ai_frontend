@@ -1,4 +1,4 @@
-const BOT_API_URL = process.env.NEXT_PUBLIC_BOT_API_URL || 'http://localhost:8000';
+const BOT_API_URL = process.env.NEXT_PUBLIC_BOT_API_URL || 'https://health-ai-7at3.onrender.com';
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
